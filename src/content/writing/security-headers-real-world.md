@@ -13,7 +13,7 @@ video: short-headers
 ---
 Every guide to security headers ends the same way: add a Content-Security-Policy, HSTS and `X-Content-Type-Options`, check them with a scanner, done.
 
-In practice, writing a correct policy was the easy part. On two sites in autumn 2026, a correct-looking policy failed to protect the pages in five different ways, and none of them showed an error. Here they are, in the order we hit them.
+In practice, writing a correct policy was the easy part. On two sites, a correct-looking policy failed to protect the pages in five different ways, and none of them showed an error. Here they are, in the order we hit them.
 
 ## 1. The hand-copied policy that went stale
 
@@ -61,29 +61,29 @@ Verified in a browser against the live platform: banner rendered, zero policy vi
 
 ## 4. Removing `'unsafe-inline'` from a real site
 
-The second site was the company's security-services site. A security test in October 2026 rated one finding Low: the policy allowed `'unsafe-inline'` and `'unsafe-eval'` in `script-src`, so it couldn't stop an injected script.
+The second site was the company's security-services site. A security test flagged one finding: the policy allowed `'unsafe-inline'` and `'unsafe-eval'` in `script-src`, so it couldn't stop an injected script.
 
 Removing two words from a header is easy. Making the site still work without them meant:
 
 - moving the tag-manager loader from an inline `<script>` on every page into its own file, still loaded right after the consent script;
-- replacing **17** `onclick` attributes in the HTML and **14** in markup built by JavaScript with `addEventListener` and delegated `data-*` handlers;
-- removing the last inline scripts and the `<meta>` policies on 20 pages that still allowed both keywords;
+- replacing every `onclick` attribute, in the HTML and in markup built by JavaScript, with `addEventListener` and delegated `data-*` handlers;
+- removing the last inline scripts and the `<meta>` policies on the pages that still allowed both keywords;
 - removing resources the policy already blocked, and slider calls to functions that didn't exist and threw on every click.
 
 One happy side effect: a set of tabs on the services page **started working**. They had never worked. The HTML sanitiser had been stripping their `onclick` attributes all along, so clicking did nothing. With delegated listeners there was nothing left to strip.
 
-A browser suite of 31 checks, run against the local site served as production, compared old and new pages. On the test server the new files arrived but the new nginx config wasn't loaded, so the first check still showed both keywords; once it was applied, the policy matched the repo and the suite passed 31 of 31. The retest passed on 26 October.
+A browser test suite, run against the local site served as production, compared old and new pages. On the test server the new files arrived but the new nginx config wasn't loaded, so the first check still showed both keywords; once it was applied, the policy matched the repo and every check passed. The retest passed.
 
 ## 5. The server bypassed the policy entirely
 
 Then production. Two separate things kept the correct policy from reaching visitors:
 
-- **A proxy that skipped `.htaccess`.** The Apache config still had four `ProxyPass` lines sending old form paths to an Express server. Proxied responses never pass through `.htaccess`, so they carried **no security headers** and accepted `POST`. No page used them anymore. They were removed, and reviewed copies of both production vhosts now live in the repo.
+- **A proxy that skipped `.htaccess`.** The Apache config still had old `ProxyPass` lines sending old form paths to an Express server. Proxied responses never pass through `.htaccess`, so they carried **no security headers** and accepted `POST`. No page used them anymore. They were removed, and reviewed copies of both production vhosts now live in the repo.
 - **A deploy that dropped the file.** The deploy process copied and moved files by hand, and `.htaccess` (a dotfile) didn't survive. It happened on both production deploys. On the second, the pages matched the commit exactly, and **there were no security headers at all**.
 
 And one false alarm: after a deploy, a report of console errors turned out to be Chrome showing the **old homepage from its cache**, because the old site sent no cache headers. A hard refresh showed zero errors.
 
-On 27 October, production was checked again: the policy identical to the repo, all eight headers on **every response type**, only `GET` and `HEAD` allowed, and the browser suite passing 31 of 31 on the live site.
+Production was checked again the next day: the policy identical to the repo, all eight headers on **every response type**, only `GET` and `HEAD` allowed, and every browser check passing on the live site.
 
 ## What I took from it
 
