@@ -4,16 +4,16 @@ order: 3
 topic: Data and performance
 date: 2026-11-11
 seoTitle: Same app, new database: bugs only real files found
-description: Moving a finance app from PostgreSQL to SQL Server: a 2,100-parameter limit, a connection race, a 10-second browser freeze and 33 blank columns.
+description: Moving a finance app from PostgreSQL to SQL Server: a 2,100-parameter limit, a connection race, a ten-second browser freeze and most export columns coming out blank.
 problem: After a move from PostgreSQL to SQL Server, real client files failed to upload and Download froze the browser.
-found: Reproduced each report on a restored copy and measured: a 2,100-parameter limit, a race on one connection, a 10-second freeze.
+found: Reproduced each report on a restored copy and measured: a 2,100-parameter limit, a race on one connection, a ten-second freeze.
 fix: Batches sized from the driver’s limit, writes one after another, the export built on the server, column names fixed.
-result: Files are saved whole or not at all; Download sends a 3.9 MB file instead of 43 MB of JSON.
+result: Files are saved whole or not at all; Download sends a small finished file instead of tens of megabytes of JSON.
 video: short-sql-server
 ---
 A finance reporting app (Angular front end, NestJS and TypeORM back end) had been moved from PostgreSQL to SQL Server. The code compiled and the screens opened, but no transaction file had ever loaded successfully. When the client started uploading their real Excel files, the app failed in ways no test had shown.
 
-From late August into September 2026 I worked through those failures one at a time. Most of them were the same lesson in different clothes: **two databases that both speak SQL do not agree on the details**, and the details only show up with real data.
+Over a few weeks I worked through those failures one at a time. Most of them were the same lesson in different clothes: **two databases that both speak SQL do not agree on the details**, and the details only show up with real data.
 
 ## 1. The 2,100-parameter ceiling
 
@@ -24,9 +24,9 @@ The incoming request has too many parameters.
 The server supports a maximum of 2100 parameters.
 ```
 
-The upload inserted rows in chunks of a hard-coded 500. Each row binds 56 values. That is 28,000 parameters in one statement. SQL Server allows at most 2,100 parameters per request (in practice a little fewer, since the driver uses some itself), and refuses the statement before reading a single value. PostgreSQL's limit is 65,535, so on the old database 500 rows was fine.
+The upload inserted rows in hard-coded chunks of a few hundred. Each row binds dozens of values, so one statement carried tens of thousands of parameters. SQL Server allows at most 2,100 parameters per request (in practice a little fewer, since the driver uses some itself), and refuses the statement before reading a single value. PostgreSQL's limit is 65,535, so on the old database the same chunks were fine.
 
-A smaller fixed number would only move the trap. The chunk size is now **computed**: the number of binds per row is read from the entity's metadata for the row actually being sent, and the ceiling comes from the driver in use. On SQL Server this table goes in 33 rows at a time; on PostgreSQL it is not slowed down to SQL Server's budget.
+A smaller fixed number would only move the trap. The chunk size is now **computed**: the number of binds per row is read from the entity's metadata for the row actually being sent, and the ceiling comes from the driver in use. On SQL Server this table now goes in a few dozen rows at a time; on PostgreSQL it is not slowed down to SQL Server's budget.
 
 ## 2. Types decided by a column's name
 
@@ -38,7 +38,7 @@ These two fixes were sequential gates. Fixing the types alone turned every failu
 
 ## 3. The upload that failed differently every time
 
-The loan and investment uploads had a stranger symptom. The same 16-row file, uploaded three times, failed **9, then 8, then 9** rows, and a different set each time.
+The loan and investment uploads had a stranger symptom. The same small file, uploaded three times, failed a **different number of rows each time**, and a different set of rows.
 
 The first theory was a missing table. It couldn't be: a missing table fails the same way every time. A result that changes from run to run is a race.
 
@@ -58,21 +58,21 @@ OFFSET 0 ROWS FETCH NEXT 0 ROWS ONLY
 
 On PostgreSQL, `LIMIT 0` is legal and returns nothing: a silently empty export. On SQL Server it is a hard error. A limit of zero or less now means "no paging".
 
-Then the next query bound every row id into one `IN (…)` list. The 2,100 ceiling again; I measured it: 2,000 ids pass, 2,099 fail. The client's data had 9,914 rows. Ids are now fetched in batches of 1,000.
+Then the next query bound every row id into one `IN (…)` list. The 2,100 ceiling again; I measured it: 2,000 ids pass, 2,099 fail. The client's data had thousands of rows. Ids are now fetched in batches of 1,000.
 
 ## 5. The ten-second freeze
 
 With the server fixed, Download made Chrome show "This page isn't responding".
 
-The obvious suspect was the data grid, which tried to render every row. I measured before changing anything. In a real browser, building the Excel file for 24,910 rows froze the page for **10.02 seconds**, and one call, the spreadsheet library's `writeBuffer`, took **8.51** of them. Removing the grid rendering alone would not have fixed it. (The grid was a real problem too: it wasn't virtualised, so it would have drawn about 1.25 million cells.)
+The obvious suspect was the data grid, which tried to render every row. I measured before changing anything. In a real browser, building the Excel file for the full table froze the page for **about ten seconds**, and one call, the spreadsheet library's `writeBuffer`, took **most of it**. Removing the grid rendering alone would not have fixed it. (The grid was a real problem too: it wasn't virtualised, so it would have drawn more than a million cells.)
 
-The fix moved the work: the server builds the finished workbook and the browser just saves a file. On a restored copy of the data, 9,914 rows took 3.0 seconds on the server and came down as a 1.6 MB file. On production, 24,910 rows arrived as a **3.9 MB file instead of 43.3 MB of JSON**, with no work on the main thread.
+The fix moved the work: the server builds the finished workbook and the browser just saves a file. On a restored copy of the data the server built it in a few seconds. On production the full table arrived as a **file of a few megabytes instead of tens of megabytes of JSON**, with no work on the main thread.
 
-## 6. 33 blank columns
+## 6. Blank columns
 
-Moving the column layout to the server exposed one more fault. The export read every field by a lowercase name, like `companycode` or `entityname`. PostgreSQL folds unquoted column aliases to lower case. SQL Server keeps them as written. Since the migration, **33 of the 52 columns** had been exporting empty: names, document numbers, dates, amounts.
+Moving the column layout to the server exposed one more fault. The export read every field by a lowercase name, like `companycode` or `entityname`. PostgreSQL folds unquoted column aliases to lower case. SQL Server keeps them as written. Since the migration, **most of the export's columns** had been exporting empty: names, document numbers, dates, amounts.
 
-On the restored copy, 34 columns now carry data, and the other 18 match exactly the columns with no stored values. On production, 44 of 52 do.
+Now every column with stored values carries data, and the empty ones match exactly the columns with nothing stored.
 
 ## 7. "Uploaded successfully", minus some rows
 
