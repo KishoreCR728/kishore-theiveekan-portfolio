@@ -31,7 +31,7 @@ My first guess was the clock, or the key.
 Instead of changing anything, we checked each suspect on a local copy:
 
 - The encryption key was set, and encrypting and decrypting a secret gave it back unchanged.
-- Every one of the 24 enrolled users' secrets decrypted to a valid 32-character key.
+- Every enrolled user's secret decrypted to a valid 32-character key.
 - Verifying a fresh code against a stored secret returned **true**.
 - The tolerance change could only ever accept *more* codes, never fewer.
 
@@ -50,7 +50,7 @@ On its own that sounds survivable. Combined with one more detail, it locks peopl
 3. They type a code from their phone, which only knows A.
 4. The check fails. The server saves the enrolment with secret B anyway.
 
-Two-factor is now on, against a secret the phone has never seen. No code can ever match, and the screen has no way out. That was exactly where the user was. The code had been like this for more than a year; it only needed one user to reload at the wrong moment.
+Two-factor is now on, against a secret the phone has never seen. No code can ever match, and the screen has no way out. That was exactly where the user was. The code had been like this for a long time; it only needed one user to reload at the wrong moment.
 
 The fix is one rule: **a failed check writes nothing.** The user stays un-enrolled, sees what to do, and can try again or rescan.
 
@@ -69,7 +69,7 @@ The same change removed a debug `console.log` that printed the encrypted secret 
 
 The fix was pushed, the team that runs the server built and restarted the app, and we cleared the user's broken enrolment. They tried again, and it broke again.
 
-Each reset was undone by the user's next attempt, as if the fix wasn't there. The clock and the key were suspected again, so we checked both on production: the clock matched, and the key's fingerprint was **identical** to ours. That pointed at the build itself. The fix wasn't there. The server had been built at 10:32 from source that didn't contain the commit, although it was pushed at 10:19. The process manager's restart looked like success, because it was one: a successful restart of the old code.
+Each reset was undone by the user's next attempt, as if the fix wasn't there. The clock and the key were suspected again, so we checked both on production: the clock matched, and the key's fingerprint was **identical** to ours. That pointed at the build itself. The fix wasn't there. The server had been built after the commit was pushed, but from source that didn't contain it. The process manager's restart looked like success, because it was one: a successful restart of the old code.
 
 We stopped trusting the restart and checked the output instead. On a Windows server, `findstr` for a string that only the new code contains, in the compiled file:
 
