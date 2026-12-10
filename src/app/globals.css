@@ -7,7 +7,9 @@ a { color: #0f0e0c; text-decoration: none; }
 a:hover { color: #b8431c; } /* darker accent for text: 5.4:1 on white; #e0562a stays for fills */
 i.ac { font-family: var(--font-serif), "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
 :focus-visible { outline: 2px solid #e0562a; outline-offset: 3px; }
+/* Keep focused elements and the skip target clear of the fixed nav (about 75px tall). */
+:focus, #main { scroll-margin-top: 96px; }
 @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(6%, -8%) scale(1.15); } 100% { transform: translate(0, 0) scale(1); } }
-.skip { position: absolute; left: -9999px; top: 8px; z-index: 30; }
+.skip { position: absolute; left: -9999px; top: 8px; z-index: 100; } /* above the fixed nav (z 50), which otherwise blurs it */
 .skip:focus { left: 16px; background: #0f0e0c; color: #f0efe9; padding: 10px 16px; border-radius: 999px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
