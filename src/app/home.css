@@ -76,3 +76,9 @@
 .wwm-list a i { font-style: normal; }
 @media (max-width: 980px) { .wwm { grid-template-columns: minmax(0, 1fr); } .wwm-card { position: relative; top: 0; } }
 @media (max-width: 520px) { .wwm-card { padding: 28px 22px 24px; } .wwm-list li { grid-template-columns: minmax(0, 1fr); padding: 22px 20px; } .wwm-num { font-size: 28px; } }
+
+/* Hero headline: 20ch wide. "ch" is the width of "0" in whichever font is showing, so while the web font loads the
+   fallback's narrower "0" would shrink the box and re-wrap the headline (a layout shift). From 1000px the headline is
+   40px+ and DM Sans' 20ch is exactly 13.378em, so use that; below, the screen width limits the headline anyway. */
+.hero-title { max-width: 20ch; }
+@media (min-width: 1000px) { .hero-title { max-width: 13.378em; } }

@@ -385,7 +385,7 @@ export function PageMarkup({ v }: { v: HomeView }) {
         </header>
         <main id="main" tabIndex={-1}>
           <section data-screen-label={"Hero"} style={{ position: "relative", zIndex: "2", padding: "150px 4.5vw 0" }}>
-            <p style={{ margin: "0 0 22px", fontSize: "13px", letterSpacing: ".08em", textTransform: "uppercase", color: "#6e6a62", animation: "rise-t 1s both" }}>
+            <p className="caps" style={{ margin: "0 0 22px", fontSize: "13px", letterSpacing: ".08em", textTransform: "uppercase", color: "#6e6a62", animation: "rise-t 1s both" }}>
               <b style={{ color: "#0f0e0c", fontWeight: "500" }}>{"Kishore Theiveekan"}</b>
               {" · Frontend Engineer · Angular · React · TypeScript · Chennai, India"}
             </p>
@@ -399,14 +399,15 @@ export function PageMarkup({ v }: { v: HomeView }) {
                 marginBottom: "38px",
               }}
             >
-              <div style={{ maxWidth: "62ch" }}>
+              {/* 62ch of DM Sans at 16px, written in em so the width holds while the fonts load (see .hero-title) */}
+              <div style={{ maxWidth: "42.532em" }}>
               <h1
+                className="hero-title"
                 style={{
                   margin: "0",
                   fontSize: "clamp(34px,4vw,60px)",
                   lineHeight: "1.04",
                   letterSpacing: "-.025em",
-                  maxWidth: "20ch",
                   fontWeight: "400",
                   animation: "rise-t 1s .1s both",
                 }}

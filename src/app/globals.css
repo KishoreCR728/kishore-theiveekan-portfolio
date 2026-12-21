@@ -1,7 +1,19 @@
-/* The size-matched fallbacks next/font makes only look for Arial. Linux machines (and many test servers) have the
-   metric-identical Liberation Sans or Arimo instead, so without this the headline re-wraps when the real fonts arrive. */
-@font-face { font-family: "sans Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 93.39%; descent-override: 29.18%; line-gap-override: 0%; size-adjust: 106.22%; }
-@font-face { font-family: "serif Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 121.98%; descent-override: 38.19%; line-gap-override: 0%; size-adjust: 81.16%; }
+/* Size-matched fallbacks for the web fonts, so text keeps its shape while the fonts load (no layout shift).
+   They look for Arial and for the metric-identical Liberation Sans / Arimo that Linux machines and many test servers have.
+   next/font's own fallbacks are turned off in layout.tsx: they only look for Arial and would replace these.
+   DM Sans changes width with text size (optical size axis), so headings get their own fallback. Widths measured
+   against the real fonts on 2026-12-21: body text 1.04x Arial, headings 0.98x at 34px down to 0.94x at 48px+, small uppercase labels 0.92x,
+   Instrument Serif italic 0.75x.
+   Ascent/descent are scaled with size-adjust so line heights stay the same. */
+@font-face { font-family: "sans Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 94.93%; descent-override: 29.66%; line-gap-override: 0%; size-adjust: 104.5%; }
+@font-face { font-family: "sans Display Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 106.67%; descent-override: 33.33%; line-gap-override: 0%; size-adjust: 93%; }
+@font-face { font-family: "sans Display Small Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 103.33%; descent-override: 32.29%; line-gap-override: 0%; size-adjust: 96%; }
+@font-face { font-family: "sans Caps Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 109.01%; descent-override: 34.06%; line-gap-override: 0%; size-adjust: 91%; }
+@font-face { font-family: "Instrument Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Helvetica"); ascent-override: 131.58%; descent-override: 41.19%; line-gap-override: 0%; size-adjust: 75.24%; }
+/* "dmSans" is the family name next/font gives DM Sans (from its const name in layout.tsx). */
+h1, h2 { font-family: "dmSans", "sans Display Fallback", Helvetica, Arial, sans-serif; }
+@media (max-width: 899px) { h1, h2 { font-family: "dmSans", "sans Display Small Fallback", Helvetica, Arial, sans-serif; } } /* 32-36px headings */
+.caps, .label, .pill, .bug-topic, dt { font-family: "dmSans", "sans Caps Fallback", Helvetica, Arial, sans-serif; }
 html, body { margin: 0; background: #f0efe9; color: #0f0e0c; font-family: var(--font-sans), "DM Sans Variable", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; font-weight: 400; }
 a { color: #0f0e0c; text-decoration: none; }
 a:hover { color: #b8431c; } /* darker accent for text: 5.4:1 on white; #e0562a stays for fills */
