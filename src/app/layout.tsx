@@ -37,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <noscript><style>{`[data-loader]{display:none!important}[data-reveal] [data-w],[data-fade],[data-float]{opacity:1!important;transform:none!important}`}</style></noscript>
         {children}
+        <script src="/focus.js" defer />
       </body>
     </html>
   );
