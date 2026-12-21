@@ -21,6 +21,12 @@ i.ac { font-family: var(--font-serif), "Instrument Serif", Georgia, serif; font-
 :focus-visible { outline: 2px solid #e0562a; outline-offset: 3px; }
 /* Keep focused elements and the skip target clear of the fixed nav (about 75px tall). */
 :focus, #main { scroll-margin-top: 96px; }
+/* Short screens (300-400% zoom, phones held sideways): a stuck header would cover a third of the view, so it
+   scrolls away with the page instead. focus.js only clears fixed/sticky bars, so it steps aside here too. */
+@media (max-height: 500px) {
+  header.site-head { position: relative; } /* beats the sticky rule in pages.css, which loads later */
+  [data-topnav] { position: absolute !important; }
+}
 @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(6%, -8%) scale(1.15); } 100% { transform: translate(0, 0) scale(1); } }
 .skip { position: absolute; left: -9999px; top: 8px; z-index: 100; } /* above the fixed nav (z 50), which otherwise blurs it */
 .skip:focus { left: 16px; background: #0f0e0c; color: #f0efe9; padding: 10px 16px; border-radius: 999px; }

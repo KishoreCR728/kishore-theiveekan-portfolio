@@ -23,7 +23,8 @@
     requestAnimationFrame(function () {
       if (document.activeElement !== el) return;
       var head = headerBottom(el);
-      if (head <= 0) return;
+      if (head < 0) return; // focus is inside the header itself
+      // head is 0 when no bar is stuck (short screens, where the header scrolls away): then just keep the top on screen
       var top = el.getBoundingClientRect().top;
       if (top < head) window.scrollBy(0, top - head - GAP);
     });
